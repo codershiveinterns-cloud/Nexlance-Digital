@@ -62,6 +62,7 @@ const diagnoseWorkspaceAlignmentHandler = require('./api/diagnose-workspace-alig
 const templateAccessCompleteHandler = require('./api/template-access-complete');
 const templateAccessStartHandler = require('./api/template-access-start');
 const templateDownloadHandler = require('./api/template-download');
+const freemiusWebhookHandler = require('./api/freemius-webhook');
 const {
     buildLogoutCookie,
     buildSessionCookie,
@@ -870,6 +871,10 @@ async function requestHandler(req, res) {
     }
 
     const url = new URL(req.url, `http://${req.headers.host}`);
+    // vercel.json rewrites /api/<name> to /api/commerce/<name>; route both the same way.
+    if (url.pathname.startsWith('/api/commerce/')) {
+        url.pathname = url.pathname.replace('/api/commerce/', '/api/');
+    }
     const adminSession = getAdminSessionFromRequest(req);
     applyCorsHeaders(req, res);
 
@@ -1243,6 +1248,11 @@ async function requestHandler(req, res) {
 
     if (req.method === 'POST' && url.pathname === '/api/coda/topup') {
         await codaTopupHandler(req, augmentResponse(res));
+        return;
+    }
+
+    if (url.pathname === '/api/freemius-webhook') {
+        await freemiusWebhookHandler(req, augmentResponse(res));
         return;
     }
 
