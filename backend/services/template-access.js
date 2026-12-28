@@ -969,7 +969,8 @@ async function buildTemplateZipBundle(templateId, requestedBy, options = {}) {
         if (!asset) continue;
         entries.push({
             name: relativePath.replace(/\\/g, '/'),
-            data: asset.buffer,
+            // The on-site editor script is not part of the customer's copy.
+            data: /\.html$/i.test(relativePath) ? Buffer.from(sanitizeRenderedHtmlForDownload(asset.text), 'utf8') : asset.buffer,
             modifiedAt: new Date()
         });
         includedFiles.push(relativePath.replace(/\\/g, '/'));

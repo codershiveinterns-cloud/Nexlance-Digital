@@ -5,10 +5,12 @@ const {
     PRODUCT_CATALOG,
     getProductByCode,
     getProducts,
+    getTemplatePackSize,
     grantsAllTemplates,
     isSingleTemplateProduct
 } = require('../../billing-catalog.js');
 const { getCodaSkuForProduct } = require('./coda-skus');
+const { createTemplatePackCheckout, isTemplatePackCheckoutReady, syncTemplatePack } = require('./template-packs');
 const { createFreemiusCheckout, isFreemiusConfigured, isFreemiusProduct, syncLicense } = require('./freemius');
 const {
     findUserDocumentByEmail,
@@ -174,6 +176,9 @@ function hasCodaGatewayAccess(productCode) {
 
 // Freemius is the only gateway offered to buyers.
 function getProductGatewayAvailability(productCode) {
+    if (getTemplatePackSize(productCode)) {
+        return { freemius: isTemplatePackCheckoutReady() };
+    }
     return {
         freemius: isFreemiusConfigured() && isFreemiusProduct(productCode)
     };
@@ -689,6 +694,14 @@ async function createCodaCheckoutSession(context) {
 
 async function startFreemiusCheckout({ productCode, userEmail }) {
     const product = getProductByCode(productCode);
+    if (product && getTemplatePackSize(product.productCode)) {
+        return {
+            ok: true,
+            provider: 'freemius',
+            productCode: product.productCode,
+            redirectUrl: await createTemplatePackCheckout({ product, userEmail: normalizeEmail(userEmail) })
+        };
+    }
     if (!product || !isFreemiusProduct(product.productCode)) {
         throw new Error('This item is not available for purchase right now.');
     }
@@ -700,6 +713,14 @@ async function startFreemiusCheckout({ productCode, userEmail }) {
         redirectUrl: checkout.redirectUrl,
         isUpgrade: checkout.isUpgrade
     };
+}
+
+async function completeTemplatePackCheckout({ licenseId, userEmail }) {
+    const outcome = await syncTemplatePack(licenseId, { expectedEmail: normalizeEmail(userEmail) });
+    if (!outcome.active) {
+        throw new Error('Your payment has not been confirmed yet. Please wait a minute and refresh this page.');
+    }
+    return { provider: 'freemius_templates', productCode: outcome.productCode, templateId: '', userEmail: outcome.userEmail, result: {} };
 }
 
 async function completeFreemiusCheckout({ licenseId, userEmail }) {
@@ -1476,6 +1497,7 @@ function buildPlanRecordFromPaymentIntent(paymentIntent) {
 module.exports = {
     startFreemiusCheckout,
     completeFreemiusCheckout,
+    completeTemplatePackCheckout,
     DEFAULT_CURRENCY,
     PRODUCT_CATALOG,
     applyPurchaseToUser,
