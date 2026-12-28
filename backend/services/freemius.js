@@ -20,6 +20,7 @@ const {
 const API_BASE_URL = 'https://api.freemius.com/v1';
 const CHECKOUT_BASE_URL = 'https://checkout.freemius.com';
 const SANDBOX_ENVIRONMENT = 1;
+const FREEMIUS_CYCLES = { monthly: 'monthly', yearly: 'annual', one_time: 'lifetime' };
 
 function env(name, fallback = '') {
     return String(process.env[name] || fallback).trim();
@@ -41,6 +42,22 @@ function getConfig() {
     };
 }
 
+// One-time template packs are a separate Freemius product with its own keys.
+function getTemplatesConfig() {
+    return {
+        productId: env('FREEMIUS_TEMPLATES_PRODUCT_ID', '51444'),
+        apiKey: env('FREEMIUS_TEMPLATES_API_KEY'),
+        secretKey: env('FREEMIUS_TEMPLATES_SECRET_KEY'),
+        publicKey: env('FREEMIUS_TEMPLATES_PUBLIC_KEY'),
+        sandbox: env('FREEMIUS_SANDBOX').toLowerCase() === 'true',
+        planIds: {
+            templates_1: env('FREEMIUS_PLAN_TEMPLATES_1', '91344'),
+            templates_4: env('FREEMIUS_PLAN_TEMPLATES_4', '91345'),
+            templates_8: env('FREEMIUS_PLAN_TEMPLATES_8', '91346')
+        }
+    };
+}
+
 function isFreemiusProduct(productCode) {
     const product = getProductByCode(productCode);
     return Boolean(product
@@ -49,8 +66,7 @@ function isFreemiusProduct(productCode) {
 }
 
 // Checkout stays off until the server is able to grant what was paid for.
-function isFreemiusConfigured() {
-    const config = getConfig();
+function isFreemiusConfigured(config = getConfig()) {
     return Boolean(config.apiKey && config.secretKey && (!config.sandbox || config.publicKey));
 }
 
@@ -63,8 +79,8 @@ function toIso(value) {
 }
 
 async function apiRequest(pathname, options = {}) {
-    const config = getConfig();
-    if (!config.apiKey) throw new Error('FREEMIUS_API_KEY is not set.');
+    const config = options.config || getConfig();
+    if (!config.apiKey) throw new Error('The Freemius API key is not set.');
 
     const response = await fetch(`${API_BASE_URL}/products/${config.productId}${pathname}`, {
         method: options.method || 'GET',
@@ -84,9 +100,9 @@ async function apiRequest(pathname, options = {}) {
     return data;
 }
 
-async function apiRequestOrNull(pathname) {
+async function apiRequestOrNull(pathname, options = {}) {
     try {
-        return await apiRequest(pathname);
+        return await apiRequest(pathname, options);
     } catch (error) {
         if (error.httpStatus === 404) return null;
         throw error;
@@ -107,12 +123,11 @@ function getSandboxParams(config) {
     return { sandbox: token, s_ctx_ts: ctx };
 }
 
-function buildCheckoutUrl(product, userEmail) {
-    const config = getConfig();
+function buildCheckoutUrl(product, userEmail, config = getConfig()) {
     const url = new URL(`${CHECKOUT_BASE_URL}/product/${config.productId}/plan/${config.planIds[product.planCode]}/`);
     url.searchParams.set('user_email', userEmail);
     url.searchParams.set('readonly_user', 'true');
-    url.searchParams.set('billing_cycle', product.billingCycle === 'yearly' ? 'annual' : 'monthly');
+    url.searchParams.set('billing_cycle', FREEMIUS_CYCLES[product.billingCycle] || 'monthly');
     url.searchParams.set('currency', String(product.currency || 'gbp').toLowerCase());
     if (config.sandbox) {
         Object.entries(getSandboxParams(config)).forEach(([key, value]) => url.searchParams.set(key, value));
@@ -286,18 +301,21 @@ async function syncLicense(rawLicenseId, { expectedEmail = '' } = {}) {
     return { status: 'active', active: true, licenseId, purchase, result };
 }
 
+function matchesSignature(rawBody, signature, secretKey) {
+    if (!secretKey) return false;
+    const actual = Buffer.from(signature);
+    const expected = Buffer.from(crypto.createHmac('sha256', secretKey).update(rawBody).digest('hex'));
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+// Each Freemius product signs with its own secret, so the signature also says which product sent it.
 function verifyWebhookSignature(rawBody, signatureHeader) {
-    const { secretKey } = getConfig();
-    if (!secretKey) throw new Error('FREEMIUS_SECRET_KEY is not set.');
     const signature = String(Array.isArray(signatureHeader) ? signatureHeader[0] : signatureHeader || '').trim();
-    const expected = crypto.createHmac('sha256', secretKey).update(rawBody).digest('hex');
-    const actualBuffer = Buffer.from(signature);
-    const expectedBuffer = Buffer.from(expected);
-    if (actualBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(actualBuffer, expectedBuffer)) {
-        const error = new Error('Invalid Freemius webhook signature.');
-        error.statusCode = 401;
-        throw error;
-    }
+    if (matchesSignature(rawBody, signature, getConfig().secretKey)) return 'plans';
+    if (matchesSignature(rawBody, signature, getTemplatesConfig().secretKey)) return 'templates';
+    const error = new Error('Invalid Freemius webhook signature.');
+    error.statusCode = 401;
+    throw error;
 }
 
 function getEventLicenseId(event) {
@@ -305,15 +323,20 @@ function getEventLicenseId(event) {
     return String((license && license.id) || (event && event.data && event.data.license_id) || '').trim();
 }
 
-async function handleFreemiusWebhookEvent(event) {
+async function handleFreemiusWebhookEvent(event, source = 'plans') {
     const type = String((event && event.type) || '');
     if (!type.startsWith('license.')) return { status: 'ignored_event' };
     const licenseId = getEventLicenseId(event);
     if (!licenseId) return { status: 'ignored_no_license' };
 
-    const outcome = type === 'license.deleted'
-        ? await removeAccessForDeletedLicense(toNumericId(licenseId))
-        : await syncLicense(licenseId);
+    let outcome;
+    if (source === 'templates') {
+        outcome = await require('./template-packs').syncTemplatePack(licenseId);
+    } else {
+        outcome = type === 'license.deleted'
+            ? await removeAccessForDeletedLicense(toNumericId(licenseId))
+            : await syncLicense(licenseId);
+    }
 
     await upsertWebhookEvent({
         provider: 'freemius',
@@ -326,13 +349,19 @@ async function handleFreemiusWebhookEvent(event) {
 }
 
 module.exports = {
+    apiRequest,
+    apiRequestOrNull,
     buildCheckoutUrl,
     createFreemiusCheckout,
     getConfig,
+    getTemplatesConfig,
     handleFreemiusWebhookEvent,
     isFreemiusConfigured,
     isFreemiusProduct,
     isLicenseActive,
+    isUsableEnvironment,
     syncLicense,
+    toIso,
+    toNumericId,
     verifyWebhookSignature
 };

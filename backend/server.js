@@ -59,9 +59,7 @@ const mePermissionsHandler = require('./api/me-permissions');
 const meWorkspacesHandler = require('./api/me-workspaces');
 const meDeleteHandler = require('./api/me-delete');
 const diagnoseWorkspaceAlignmentHandler = require('./api/diagnose-workspace-alignment');
-const templateAccessCompleteHandler = require('./api/template-access-complete');
-const templateAccessStartHandler = require('./api/template-access-start');
-const templateDownloadHandler = require('./api/template-download');
+const myTemplatesHandler = require('./api/my-templates');
 const freemiusWebhookHandler = require('./api/freemius-webhook');
 const {
     buildLogoutCookie,
@@ -1274,28 +1272,13 @@ async function requestHandler(req, res) {
         return;
     }
 
-    if (req.method === 'POST' && url.pathname === '/api/template-access-start') {
+    if (url.pathname === '/api/my-templates') {
         try {
-            req.body = await readBody(req);
-            await templateAccessStartHandler(req, augmentResponse(res));
+            if (req.method === 'POST') req.body = await readBody(req);
+            await myTemplatesHandler(req, augmentResponse(res));
         } catch (error) {
-            sendJson(res, 400, { error: error.message || 'Template checkout could not be started.' });
+            sendJson(res, 400, { error: error.message || 'Your templates could not be loaded.' });
         }
-        return;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/template-access-complete') {
-        try {
-            req.body = await readBody(req);
-            await templateAccessCompleteHandler(req, augmentResponse(res));
-        } catch (error) {
-            sendJson(res, 400, { error: error.message || 'Template checkout could not be verified.' });
-        }
-        return;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/template-download') {
-        await templateDownloadHandler(req, augmentResponse(res));
         return;
     }
 

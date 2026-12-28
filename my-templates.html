@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>My templates &mdash; Nexlance</title>
+    <link rel="icon" type="image/png" href="images/fav.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .mt-main { padding:130px 0 80px; min-height:70vh; background:#f8fafc; }
+        .mt-main h1 { font-size:var(--font-size-4xl); font-weight:800; margin-bottom:.5rem; }
+        .mt-status { min-height:1.6em; margin-bottom:2rem; color:var(--color-text-light); }
+        .mt-status.error { color:#b91c1c; }
+        .mt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:1.5rem; }
+        .mt-card { background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-xl); overflow:hidden; display:flex; flex-direction:column; }
+        .mt-card img { width:100%; height:160px; object-fit:cover; display:block; background:#e2e8f0; }
+        .mt-body { padding:1.1rem; display:flex; flex-direction:column; gap:.75rem; flex:1; }
+        .mt-body h2 { font-size:var(--font-size-lg); font-weight:700; }
+        .mt-actions { margin-top:auto; display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+        .mt-btn { min-height:44px; padding:.6rem 1.1rem; font:inherit; font-weight:700; border-radius:999px; border:2px solid var(--color-secondary); background:#fff; color:var(--color-secondary); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+        .mt-btn.main { background:var(--color-secondary); color:#fff; }
+        .mt-btn:disabled { opacity:.55; cursor:default; }
+    </style>
+</head>
+<body>
+<nav class="navbar" id="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo"><span class="logo-icon">&#9670;</span> Nexlance</a>
+        <ul class="nav-menu" id="nav-menu">
+            <li class="nav-item has-dropdown">
+                <a href="features.html">Products <span class="arrow">&#9662;</span></a>
+                <div class="dropdown"><div class="dropdown-grid">
+                    <a href="templates.html" class="dropdown-item"><span class="dropdown-icon">&#127760;</span><div><h4>Websites</h4><p>Professional site builder</p></div></a>
+                    <a href="templates.html" class="dropdown-item"><span class="dropdown-icon">&#128722;</span><div><h4>E-commerce</h4><p>Online store solutions</p></div></a>
+                    <a href="features.html" class="dropdown-item"><span class="dropdown-icon">&#128231;</span><div><h4>Email Marketing</h4><p>Campaign tools</p></div></a>
+                    <a href="features.html" class="dropdown-item"><span class="dropdown-icon">&#128197;</span><div><h4>Scheduling</h4><p>Appointment booking</p></div></a>
+                </div></div>
+            </li>
+            <li class="nav-item has-dropdown">
+                <a href="templates.html">Templates <span class="arrow">&#9662;</span></a>
+                <div class="dropdown dropdown-templates">
+                    <div class="dropdown-grid templates-grid">
+                        <a href="templates.html" class="template-thumb"><div class="thumb-img" style="background:linear-gradient(135deg,#667eea,#764ba2);"><img src="images/f2.webp" alt="Portfolio Template" style="width:100%;height:100%;object-fit:cover;"></div><span>Portfolio</span></a>
+                        <a href="templates.html" class="template-thumb"><div class="thumb-img" style="background:linear-gradient(135deg,#f093fb,#f5576c);"><img src="images/business.jpg" alt="Business Template" style="width:100%;height:100%;object-fit:cover;"></div><span>Business</span></a>
+                        <a href="templates.html" class="template-thumb"><div class="thumb-img" style="background:linear-gradient(135deg,#4facfe,#00f2fe);"><img src="images/creative.jpg" alt="Blog Template" style="width:100%;height:100%;object-fit:cover;"></div><span>Blog</span></a>
+                        <a href="templates.html" class="template-thumb"><div class="thumb-img" style="background:linear-gradient(135deg,#43e97b,#38f9d7);"><img src="images/store.avif" alt="Store Template" style="width:100%;height:100%;object-fit:cover;"></div><span>Store</span></a>
+                    </div>
+                    <a href="templates.html" class="dropdown-view-all">View All Templates &rarr;</a>
+                </div>
+            </li>
+            <li class="nav-item"><a href="pricing.html">Pricing</a></li>
+            <li class="nav-item"><a href="features.html">Features</a></li>
+            <li class="nav-item"><a href="help-center.html">Resources</a></li>
+        </ul>
+        <div class="nav-actions">
+            <a href="login.html" class="btn-text">Log In</a>
+            <a href="login.html" class="btn-primary">Get Started</a>
+        </div>
+        <button class="mobile-toggle" id="mobile-toggle"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+
+<main class="mt-main">
+    <div class="container">
+        <h1>My templates</h1>
+        <p class="mt-status" id="mtStatus" role="status">Loading your templates&hellip;</p>
+        <div id="mtEmpty" hidden><a class="mt-btn main" id="mtEmptyLink" href="pricing.html#buy-once">See template prices</a></div>
+        <div class="mt-grid" id="mtGrid"></div>
+    </div>
+</main>
+
+<footer class="footer"><div class="container">
+    <div class="footer-grid">
+        <div class="footer-brand"><a href="index.html" class="logo"><span class="logo-icon">&#9670;</span> Nexlance</a><p>Build beautiful websites without writing a single line of code.</p><div class="social-links"><a href="https://x.com/nexlancedigital" aria-label="X">X</a><a href="https://www.linkedin.com/in/vijay-singh-7b13733b6" aria-label="LinkedIn">in</a></div></div>
+        <div class="footer-links"><h4>Product</h4><ul><li><a href="templates.html">Templates</a></li><li><a href="features.html">Features</a></li><li><a href="pricing.html">Pricing</a></li></ul></div>
+        <div class="footer-links"><h4>Resources</h4><ul><li><a href="help-center.html">Help Center</a></li><li><a href="integrations.html">Integrations</a></li></ul></div>
+        <div class="footer-links"><h4>Company</h4><ul><li><a href="about.html">About Us</a></li><li><a href="careers.html">Careers</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+        <div class="footer-links"><h4>Legal</h4><ul><li><a href="privacy.html">Privacy Policy</a></li><li><a href="terms.html">Terms of Service</a></li><li><a href="refund.html">Refund Policy</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><p>&copy; 2026 Nexlance. All rights reserved.</p><div class="footer-bottom-links"><a href="terms.html">Terms &amp; Services</a><a href="privacy.html">Privacy Policy</a><a href="refund.html">Refund Policy</a></div></div>
+</div></footer>
+<button class="back-to-top" id="back-to-top">&#8593;</button>
+<script src="billing-catalog.js"></script>
+<script src="supabase-config.js"></script>
+<script src="template-registry.js"></script>
+<script src="payment.js"></script>
+<script src="main.js"></script>
+<script>
+(function () {
+    const statusEl = document.getElementById('mtStatus');
+    const grid = document.getElementById('mtGrid');
+    const empty = document.getElementById('mtEmpty');
+    const emptyLink = document.getElementById('mtEmptyLink');
+
+    function setStatus(text, isError) {
+        statusEl.textContent = text;
+        statusEl.className = 'mt-status' + (isError ? ' error' : '');
+    }
+
+    async function api(method, body) {
+        const headers = { Authorization: await window.NexlancePayments.getAuthorizationHeader() };
+        if (body) headers['Content-Type'] = 'application/json';
+        const response = await fetch(window.NexlancePayments.getApiUrl('/api/my-templates'), { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined });
+        if (!response.ok) {
+            const data = await response.json().catch(function () { return {}; });
+            throw new Error(data.error || 'Something went wrong. Please try again.');
+        }
+        return response;
+    }
+
+    function button(label, main, onClick) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'mt-btn' + (main ? ' main' : '');
+        el.textContent = label;
+        el.addEventListener('click', async function () {
+            el.disabled = true;
+            try { await onClick(el); } catch (error) { setStatus(error.message, true); }
+            el.disabled = false;
+        });
+        return el;
+    }
+
+    async function download(id) {
+        const blob = await (await api('POST', { action: 'download', templateId: id })).blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = id + '.zip';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+    }
+
+    function render(data) {
+        grid.textContent = '';
+        empty.hidden = data.hasPurchase;
+        if (!data.hasPurchase) {
+            setStatus('You have not bought any templates with this account yet.');
+            return;
+        }
+        setStatus(data.remaining
+            ? 'You can choose ' + data.remaining + ' more template' + (data.remaining === 1 ? '' : 's') + '. A choice cannot be swapped later.'
+            : 'Your templates are ready to download. You can come back and download them again at any time.');
+        const items = data.templates.filter(function (item) { return item.owned || data.remaining; });
+        items.sort(function (a, b) { return b.owned - a.owned; });
+        items.forEach(function (item) {
+            const info = window.getTemplateConfig(item.id) || {};
+            const card = document.createElement('article');
+            card.className = 'mt-card';
+            const image = document.createElement('img');
+            image.src = info.image || '';
+            image.alt = '';
+            const body = document.createElement('div');
+            body.className = 'mt-body';
+            const title = document.createElement('h2');
+            title.textContent = info.name || item.name;
+            const actions = document.createElement('div');
+            actions.className = 'mt-actions';
+            if (item.owned) {
+                actions.appendChild(button('Download', true, function () { return download(item.id); }));
+            } else {
+                let sure = false;
+                actions.appendChild(button('Choose this', false, async function (el) {
+                    if (!sure) {
+                        sure = true;
+                        el.textContent = 'Confirm choice';
+                        return;
+                    }
+                    render(await (await api('POST', { action: 'choose', templateId: item.id })).json());
+                }));
+                const preview = document.createElement('a');
+                preview.href = info.page || 'templates.html';
+                preview.target = '_blank';
+                preview.rel = 'noopener';
+                preview.textContent = 'Preview';
+                actions.appendChild(preview);
+            }
+            body.append(title, actions);
+            card.append(image, body);
+            grid.appendChild(card);
+        });
+    }
+
+    async function load() {
+        if (!window.NexlancePayments.isLoggedIn()) {
+            // Keep the purchase details in the address so it can be confirmed after sign-in.
+            setStatus('Log in with the email you used to buy.');
+            emptyLink.textContent = 'Log in';
+            emptyLink.href = 'login.html?redirect=' + encodeURIComponent('my-templates.html' + window.location.search);
+            empty.hidden = false;
+            return;
+        }
+        try {
+            render(await (await api('GET')).json());
+        } catch (error) {
+            setStatus(error.message, true);
+        }
+    }
+
+    // After payment, payment.js confirms the purchase first and then reports the result.
+    if (new URLSearchParams(window.location.search).get('checkout_result') === 'success' && window.NexlancePayments.isLoggedIn()) {
+        setStatus('Confirming your payment…');
+        window.addEventListener('nexlance-checkout-completed', load);
+        window.addEventListener('nexlance-checkout-error', async function (event) {
+            await load();
+            setStatus(event.detail.message, true);
+        });
+    } else {
+        load();
+    }
+})();
+</script>
+</body>
+</html>

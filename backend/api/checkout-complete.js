@@ -1,4 +1,4 @@
-const { completeFreemiusCheckout } = require('../services/payments');
+const { completeFreemiusCheckout, completeTemplatePackCheckout } = require('../services/payments');
 const { getBearerToken, verifyFirebaseIdToken } = require('../services/dashboard-auth');
 
 function normalizeBody(body) {
@@ -31,7 +31,8 @@ module.exports = async function handler(req, res) {
     try {
         const body = normalizeBody(req.body);
         const authUser = await verifyFirebaseIdToken(getBearerToken(req));
-        const payload = await completeFreemiusCheckout({
+        const complete = body.provider === 'freemius_templates' ? completeTemplatePackCheckout : completeFreemiusCheckout;
+        const payload = await complete({
             licenseId: body.licenseId,
             userEmail: authUser.email
         });

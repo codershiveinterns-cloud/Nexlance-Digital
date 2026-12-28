@@ -34,6 +34,10 @@
       "destination": "/api/commerce/freemius-webhook"
     },
     {
+      "source": "/api/my-templates",
+      "destination": "/api/commerce/my-templates"
+    },
+    {
       "source": "/api/payment-config",
       "destination": "/api/commerce/payment-config"
     },
@@ -64,18 +68,6 @@
     {
       "source": "/api/stripe-webhook",
       "destination": "/api/commerce/stripe-webhook"
-    },
-    {
-      "source": "/api/template-access-complete",
-      "destination": "/api/commerce/template-access-complete"
-    },
-    {
-      "source": "/api/template-access-start",
-      "destination": "/api/commerce/template-access-start"
-    },
-    {
-      "source": "/api/template-download",
-      "destination": "/api/commerce/template-download"
     },
     {
       "source": "/api/polar-webhook",
