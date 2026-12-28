@@ -1,4 +1,5 @@
-const { createHostedCheckout } = require('../services/payments');
+const { startFreemiusCheckout } = require('../services/payments');
+const { getBearerToken, verifyFirebaseIdToken } = require('../services/dashboard-auth');
 
 function normalizeBody(body) {
     if (!body) return {};
@@ -12,26 +13,9 @@ function normalizeBody(body) {
     return body;
 }
 
-function getRequestHeader(req, headerName) {
-    const headers = req && req.headers ? req.headers : {};
-    const direct = headers[headerName];
-    const lower = headers[String(headerName).toLowerCase()];
-    const upper = headers[String(headerName).toUpperCase()];
-    const value = direct !== undefined ? direct : lower !== undefined ? lower : upper;
-    if (Array.isArray(value) && value.length) return String(value[0] || '').trim();
-    return value !== undefined && value !== null ? String(value).trim() : '';
-}
-
-function getRequestCountry(req) {
-    return getRequestHeader(req, 'x-vercel-ip-country')
-        || getRequestHeader(req, 'cf-ipcountry')
-        || getRequestHeader(req, 'x-country-code')
-        || getRequestHeader(req, 'x-client-country');
-}
-
 module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
 
     if (req.method === 'OPTIONS') {
@@ -46,16 +30,16 @@ module.exports = async function handler(req, res) {
 
     try {
         const body = normalizeBody(req.body);
-        const payload = await createHostedCheckout({
-            ...body,
-            country: body.country || body.codaCountry || getRequestCountry(req)
+        // The buyer is whoever is signed in, never an email sent by the browser.
+        const authUser = await verifyFirebaseIdToken(getBearerToken(req));
+        const payload = await startFreemiusCheckout({
+            productCode: body.productCode,
+            userEmail: authUser.email
         });
         res.status(200).json(payload);
     } catch (error) {
-        if (error && error.publicPayload) {
-            res.status(400).json(error.publicPayload);
-            return;
-        }
-        res.status(400).json({ error: error.message || 'Checkout could not be started.' });
+        res.status(error.statusCode || 400).json({ error: error.statusCode === 401
+            ? 'Please log in again to continue to checkout.'
+            : error.message || 'Checkout could not be started.' });
     }
 };
