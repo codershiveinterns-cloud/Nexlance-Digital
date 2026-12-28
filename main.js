@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.addEventListener('nexlance-checkout-completed', event => {
         const detail = event && event.detail ? event.detail : {};
         const productCode = String(detail.productCode || '').trim().toLowerCase();
-        if (productCode === 'single_template') return;
+        if (productCode === 'single_template' || productCode.startsWith('templates_')) return;
         if (window.location.pathname.split('/').pop().startsWith('pricing')) {
             setTimeout(() => { window.location.href = 'dashboard.html'; }, 1800);
         }

@@ -226,6 +226,70 @@
     </div>
 </section>
 
+<section id="buy-once" style="background:#f8fafc;" hidden>
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">One-time purchase</span>
+            <h2 class="section-title">Buy templates once</h2>
+            <p class="section-subtitle">Pay once and keep the website files. No subscription and no dashboard access.</p>
+        </div>
+        <div class="price-grid template-pack-grid">
+            <div class="price-card">
+                <h3 class="plan-name">1 Template</h3>
+                <div class="plan-desc">Pick any one of our 8 website templates</div>
+                <div class="price-amount">
+                    <div class="price-main">
+                        <span class="price-currency">&pound;</span>
+                        <span class="price-num">199</span>
+                        <span class="price-period" data-fixed-period="once">once</span>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li><span class="chk">&#10003;</span> Any 1 template</li>
+                    <li><span class="chk">&#10003;</span> HTML, CSS and JavaScript files to download</li>
+                    <li><span class="chk">&#10003;</span> Yours to keep, with no monthly fee</li>
+                </ul>
+                <button type="button" class="plan-cta cta-outline" data-template-pack="templates_1">Buy 1 template</button>
+            </div>
+            <div class="price-card">
+                <h3 class="plan-name">4 Templates</h3>
+                <div class="plan-desc">Pick any four of our 8 website templates</div>
+                <div class="price-amount">
+                    <div class="price-main">
+                        <span class="price-currency">&pound;</span>
+                        <span class="price-num">299</span>
+                        <span class="price-period" data-fixed-period="once">once</span>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li><span class="chk">&#10003;</span> Any 4 templates</li>
+                    <li><span class="chk">&#10003;</span> HTML, CSS and JavaScript files to download</li>
+                    <li><span class="chk">&#10003;</span> Yours to keep, with no monthly fee</li>
+                </ul>
+                <button type="button" class="plan-cta cta-outline" data-template-pack="templates_4">Buy 4 templates</button>
+            </div>
+            <div class="price-card">
+                <h3 class="plan-name">All 8 Templates</h3>
+                <div class="plan-desc">Every website template we currently offer</div>
+                <div class="price-amount">
+                    <div class="price-main">
+                        <span class="price-currency">&pound;</span>
+                        <span class="price-num">499</span>
+                        <span class="price-period" data-fixed-period="once">once</span>
+                    </div>
+                </div>
+                <ul class="feature-list">
+                    <li><span class="chk">&#10003;</span> All 8 current templates</li>
+                    <li><span class="chk">&#10003;</span> HTML, CSS and JavaScript files to download</li>
+                    <li><span class="chk">&#10003;</span> Yours to keep, with no monthly fee</li>
+                </ul>
+                <button type="button" class="plan-cta cta-outline" data-template-pack="templates_8">Buy all 8 templates</button>
+            </div>
+        </div>
+        <p class="billing-note" style="margin:1.5rem 0 0;"><a href="templates.html">See all 8 templates</a> &middot; Already bought? <a href="my-templates.html">Go to My templates</a></p>
+    </div>
+</section>
+
 <section style="background:#fff;">
     <div class="container">
         <div class="section-header">
@@ -323,6 +387,39 @@
     });
 </script>
 <script src="site-navbar.js"></script>
+<script>
+    // One-time template packs. The section stays hidden until checkout for them is ready.
+    document.addEventListener('DOMContentLoaded', async function () {
+        const section = document.getElementById('buy-once');
+        const catalog = window.NEXLANCE_BILLING_CATALOG;
+        try {
+            const config = await fetch(window.NexlancePayments.getApiUrl('/api/payment-config')).then(function (r) { return r.json(); });
+            if (!config.products.templates_1.gateways.freemius) return;
+        } catch (error) {
+            return;
+        }
+        section.hidden = false;
+
+        function buy(code) {
+            const product = catalog.getProductByCode(code);
+            window.NexlancePayments.startHostedCheckout({
+                productCode: code,
+                amount: product.price,
+                currency: product.currency,
+                redirectTarget: 'pricing.html?buy=' + code,
+                summaryTitle: product.displayName,
+                summaryText: 'One-time payment'
+            });
+        }
+        section.querySelectorAll('[data-template-pack]').forEach(function (button) {
+            button.addEventListener('click', function () { buy(button.dataset.templatePack); });
+        });
+
+        const wanted = new URLSearchParams(window.location.search).get('buy');
+        if (window.location.hash === '#buy-once' || wanted) section.scrollIntoView();
+        if (wanted && catalog.getTemplatePackSize(wanted) && window.NexlancePayments.isLoggedIn()) buy(wanted);
+    });
+</script>
 </body>
 </html>
 

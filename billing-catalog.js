@@ -26,6 +26,57 @@
                 templateDownloads: 1
             }
         },
+        templates_1: {
+            productCode: 'templates_1',
+            planCode: 'templates_1',
+            displayName: '1 Template',
+            price: 19900,
+            currency: DEFAULT_CURRENCY,
+            billingType: 'one_time',
+            billingCycle: 'one_time',
+            successRedirect: 'my-templates.html',
+            entitlements: {
+                dashboardAccess: false,
+                allTemplates: false,
+                singleTemplatePurchase: false,
+                templatePackSize: 1
+            },
+            limits: {}
+        },
+        templates_4: {
+            productCode: 'templates_4',
+            planCode: 'templates_4',
+            displayName: '4 Templates',
+            price: 29900,
+            currency: DEFAULT_CURRENCY,
+            billingType: 'one_time',
+            billingCycle: 'one_time',
+            successRedirect: 'my-templates.html',
+            entitlements: {
+                dashboardAccess: false,
+                allTemplates: false,
+                singleTemplatePurchase: false,
+                templatePackSize: 4
+            },
+            limits: {}
+        },
+        templates_8: {
+            productCode: 'templates_8',
+            planCode: 'templates_8',
+            displayName: 'All 8 Templates',
+            price: 49900,
+            currency: DEFAULT_CURRENCY,
+            billingType: 'one_time',
+            billingCycle: 'one_time',
+            successRedirect: 'my-templates.html',
+            entitlements: {
+                dashboardAccess: false,
+                allTemplates: false,
+                singleTemplatePurchase: false,
+                templatePackSize: 8
+            },
+            limits: {}
+        },
         plus_monthly: {
             productCode: 'plus_monthly',
             planCode: 'plus',
@@ -198,6 +249,12 @@
         return Boolean(product && product.entitlements && product.entitlements.allTemplates);
     }
 
+    // One-time template packs: how many templates the buyer may keep.
+    function getTemplatePackSize(productCode) {
+        const product = getProductByCode(productCode);
+        return Number(product && product.entitlements && product.entitlements.templatePackSize) || 0;
+    }
+
     function isSingleTemplateProduct(productCode) {
         const product = getProductByCode(productCode);
         return Boolean(product && product.entitlements && product.entitlements.singleTemplatePurchase);
@@ -210,6 +267,7 @@
         getProductByCode,
         normalizeProductCode,
         isDashboardProduct,
+        getTemplatePackSize,
         grantsAllTemplates,
         isSingleTemplateProduct
     };

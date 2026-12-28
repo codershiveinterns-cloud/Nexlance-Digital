@@ -743,6 +743,7 @@
         closeProviderModal,
         completeCheckoutFromQuery,
         getApiUrl,
+        getAuthorizationHeader,
         getCurrentPageWithQuery,
         getCurrentUser,
         getCurrentUserEmail,

@@ -116,6 +116,7 @@
             <span><strong>8</strong> Templates</span>
             <span><strong>5</strong> Categories</span>
             <span><strong>Included</strong> in Pro and Business</span>
+            <span id="buyOnceLink" hidden><a href="pricing.html#buy-once"><strong>Buy once</strong> from &pound;199</a></span>
             <span><strong>Mobile</strong> Responsive</span>
         </div>
     </div>
@@ -412,6 +413,11 @@
     }
 </script>
 <script src="site-navbar.js"></script>
+<script>
+    fetch('/api/payment-config').then(function (r) { return r.json(); }).then(function (config) {
+        document.getElementById('buyOnceLink').hidden = !config.products.templates_1.gateways.freemius;
+    }).catch(function () {});
+</script>
 </body>
 </html>
 
