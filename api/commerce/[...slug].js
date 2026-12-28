@@ -2,6 +2,7 @@ const checkoutCompleteHandler = require('../../backend/api/checkout-complete');
 const checkoutStartHandler = require('../../backend/api/checkout-start');
 const confirmBusinessUpgradeHandler = require('../../backend/api/confirm-business-upgrade');
 const createPaymentIntentHandler = require('../../backend/api/create-payment-intent');
+const freemiusWebhookHandler = require('../../backend/api/freemius-webhook');
 const paymentConfigHandler = require('../../backend/api/payment-config');
 const projectTemplateWorkspaceCompleteHandler = require('../../backend/api/project-template-workspace-complete');
 const projectTemplateDownloadHandler = require('../../backend/api/project-template-download');
@@ -19,6 +20,7 @@ const ROUTE_HANDLERS = {
     'checkout-start': checkoutStartHandler,
     'confirm-business-upgrade': confirmBusinessUpgradeHandler,
     'create-payment-intent': createPaymentIntentHandler,
+    'freemius-webhook': freemiusWebhookHandler,
     'payment-config': paymentConfigHandler,
     'project-template-workspace': projectTemplateWorkspaceHandler,
     'project-template-workspace-complete': projectTemplateWorkspaceCompleteHandler,
