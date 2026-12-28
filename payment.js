@@ -89,10 +89,7 @@
         }
 
         return {
-            stripe: product.gateways.stripe !== false,
-            polar: product.gateways.polar !== false,
-            creem: product.gateways.creem !== false,
-            coda: product.gateways.coda !== false
+            freemius: product.gateways.freemius === true
         };
     }
 
@@ -125,6 +122,41 @@
     function getCurrentUserEmail() {
         const user = getCurrentUser();
         return user && user.email ? String(user.email).trim().toLowerCase() : '';
+    }
+
+    // Loads Firebase sign-in on pages that do not already include it.
+    async function getSignedInFirebaseUser() {
+        if (window.__nexlance_modular_auth) {
+            await window.__nexlance_modular_auth.authStateReady();
+            return window.__nexlance_modular_auth.currentUser;
+        }
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+            const compatAuth = firebase.auth();
+            return compatAuth.currentUser || new Promise(resolve => {
+                const stop = compatAuth.onAuthStateChanged(user => {
+                    stop();
+                    resolve(user);
+                });
+            });
+        }
+        if (typeof firebaseConfig === 'undefined') return null;
+        const base = 'https://www.gstatic.com/firebasejs/12.10.0';
+        const [appModule, authModule] = await Promise.all([
+            import(`${base}/firebase-app.js`),
+            import(`${base}/firebase-auth.js`)
+        ]);
+        const app = appModule.getApps().length ? appModule.getApp() : appModule.initializeApp(firebaseConfig);
+        const modularAuth = authModule.getAuth(app);
+        await modularAuth.authStateReady();
+        return modularAuth.currentUser;
+    }
+
+    async function getAuthorizationHeader() {
+        const user = await getSignedInFirebaseUser();
+        if (!user) {
+            throw new Error('Please log in again to continue.');
+        }
+        return `Bearer ${await user.getIdToken()}`;
     }
 
     function getCurrentUserName() {
@@ -293,7 +325,7 @@
                 margin-top: 22px;
             }
             .nl-provider-actions {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: 1fr;
             }
             .nl-btn {
                 border: none;
@@ -409,8 +441,8 @@
             <div class="nl-modal" role="dialog" aria-modal="true" aria-labelledby="nexlanceProviderTitle">
                 <button type="button" class="nl-close" data-close-provider>&times;</button>
                 <div class="nl-modal-header">
-                    <h3 id="nexlanceProviderTitle">Choose your payment gateway</h3>
-                    <p id="nexlanceProviderText">Select Stripe, Polar, Creem, or Coda to continue to secure hosted checkout.</p>
+                    <h3 id="nexlanceProviderTitle">Complete your purchase</h3>
+                    <p id="nexlanceProviderText">You will continue to secure checkout with Freemius.</p>
                 </div>
                 <div class="nl-modal-body">
                     <div class="nl-payment-summary">
@@ -421,22 +453,7 @@
                         <div class="nl-payment-amount" id="nexlanceProviderAmount">${getSharedDefaultCurrencyUpper()} 0.00</div>
                     </div>
                     <div class="nl-provider-actions">
-                        <button type="button" class="nl-btn nl-provider-card" data-provider="stripe">
-                            <strong>Stripe</strong>
-                            <span>Hosted card checkout with Stripe.</span>
-                        </button>
-                        <button type="button" class="nl-btn nl-provider-card" data-provider="polar">
-                            <strong>Polar</strong>
-                            <span>Hosted checkout with Polar.</span>
-                        </button>
-                        <button type="button" class="nl-btn nl-provider-card" data-provider="creem">
-                            <strong>Creem</strong>
-                            <span>Hosted checkout with Creem.</span>
-                        </button>
-                        <button type="button" class="nl-btn nl-provider-card" data-provider="coda">
-                            <strong>Coda</strong>
-                            <span>Hosted checkout with Coda.</span>
-                        </button>
+                        <button type="button" class="nl-btn nl-btn-primary" data-provider="freemius">Continue to secure checkout</button>
                     </div>
                     <div id="nexlanceProviderMessage" class="nl-payment-message"></div>
                 </div>
@@ -499,10 +516,7 @@
     function getAvailabilityMessage(availability) {
         if (!availability) return '';
         const providers = [
-            { key: 'stripe', label: 'Stripe' },
-            { key: 'polar', label: 'Polar' },
-            { key: 'creem', label: 'Creem' },
-            { key: 'coda', label: 'Coda' }
+            { key: 'freemius', label: 'Freemius' }
         ];
         const unavailable = providers.filter(provider => availability[provider.key] === false);
         const available = providers.filter(provider => availability[provider.key] !== false);
@@ -535,8 +549,8 @@
     function openProviderModal(options) {
         ensureMarkup();
         activeCheckoutOptions = Object.assign({}, options);
-        document.getElementById('nexlanceProviderTitle').textContent = options.title || 'Choose your payment gateway';
-        document.getElementById('nexlanceProviderText').textContent = options.message || 'Select Stripe, Polar, Creem, or Coda to continue to secure hosted checkout.';
+        document.getElementById('nexlanceProviderTitle').textContent = options.title || 'Complete your purchase';
+        document.getElementById('nexlanceProviderText').textContent = options.message || 'You will continue to secure checkout with Freemius.';
         document.getElementById('nexlanceProviderSummaryTitle').textContent = options.summaryTitle || 'Checkout';
         document.getElementById('nexlanceProviderSummaryText').textContent = options.summaryText || 'Hosted secure payment';
         document.getElementById('nexlanceProviderAmount').textContent = formatAmount(options.amount, options.currency || getSharedDefaultCurrency());
@@ -567,9 +581,10 @@
         setProviderMessage('Creating secure checkout...', '');
 
         try {
+            const authHeader = await getAuthorizationHeader();
             const response = await fetch(getApiUrl('/api/checkout-start'), {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Authorization: authHeader },
                 body: JSON.stringify({
                     provider,
                     productCode: activeCheckoutOptions.productCode,
@@ -585,7 +600,6 @@
                 })
             });
             const data = await response.json().catch(() => ({}));
-            console.log("Aayush Check Data :", data);
             if (!response.ok) {
                 throw new Error(data.error || 'Checkout could not be started.');
             }
@@ -627,8 +641,8 @@
             templateId: options.templateId || '',
             templateName: options.templateName || '',
             gatewayAvailability,
-            title: options.title || 'Choose your payment gateway',
-            message: options.message || 'Select Stripe, Polar, Creem, or Coda to continue to secure hosted checkout.',
+            title: options.title || 'Complete your purchase',
+            message: options.message || 'You will continue to secure checkout with Freemius.',
             summaryTitle: options.summaryTitle || 'Checkout',
             summaryText: options.summaryText || 'Hosted secure payment'
         });
@@ -653,16 +667,12 @@
             return null;
         }
 
-        const sessionId = String(params.get('session_id') || '').trim();
-        const checkoutId = String(params.get('checkout_id') || '').trim();
+        const licenseId = String(params.get('license_id') || '').trim();
+        const authHeader = await getAuthorizationHeader();
         const response = await fetch(getApiUrl('/api/checkout-complete'), {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                provider,
-                sessionId,
-                checkoutId
-            })
+            headers: { 'Content-Type': 'application/json', Authorization: authHeader },
+            body: JSON.stringify({ provider, licenseId })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -705,9 +715,12 @@
             if (payload && !payload.cancelled) {
                 params.delete('checkout_result');
                 params.delete('provider');
-                params.delete('session_id');
-                params.delete('checkout_id');
                 params.delete('product');
+                [
+                    'user_id', 'plan_id', 'email', 'pricing_id', 'currency', 'subscription_id', 'billing_cycle',
+                    'amount', 'tax', 'payment_id', 'license_id', 'expiration', 'quota', 'action', 'trial',
+                    'trial_ends_at', 'signature'
+                ].forEach(name => params.delete(name));
                 const nextQuery = params.toString();
                 const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash || ''}`;
                 window.history.replaceState({}, document.title, nextUrl);

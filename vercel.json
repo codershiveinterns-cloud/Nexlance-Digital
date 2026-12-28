@@ -30,6 +30,10 @@
       "destination": "/api/coda/topup"
     },
     {
+      "source": "/api/freemius-webhook",
+      "destination": "/api/commerce/freemius-webhook"
+    },
+    {
       "source": "/api/payment-config",
       "destination": "/api/commerce/payment-config"
     },

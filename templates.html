@@ -115,7 +115,7 @@
         <div class="stats-bar">
             <span><strong>8</strong> Templates</span>
             <span><strong>5</strong> Categories</span>
-            <span><strong>&pound;199</strong> per download</span>
+            <span><strong>Included</strong> in Pro and Business</span>
             <span><strong>Mobile</strong> Responsive</span>
         </div>
     </div>
@@ -410,21 +410,6 @@
     } else {
         initTemplatesPage();
     }
-
-    document.querySelectorAll('.tpl-card').forEach(function (card) {
-        const info = card.querySelector('.tpl-info');
-        const rating = info ? info.querySelector('.tpl-rating') : null;
-        if (info && rating && !info.querySelector('.tpl-price')) {
-            const meta = document.createElement('div');
-            meta.className = 'tpl-meta';
-            const price = document.createElement('span');
-            price.className = 'tpl-price';
-            price.innerHTML = '&pound;199';
-            meta.appendChild(price);
-            meta.appendChild(rating);
-            info.appendChild(meta);
-        }
-    });
 </script>
 <script src="site-navbar.js"></script>
 </body>
