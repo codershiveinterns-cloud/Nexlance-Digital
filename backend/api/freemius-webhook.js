@@ -27,9 +27,10 @@ module.exports = async function handler(req, res) {
     }
 
     let event;
+    let source;
     try {
         const rawBody = await readRawBody(req);
-        verifyWebhookSignature(rawBody, req.headers['x-signature']);
+        source = verifyWebhookSignature(rawBody, req.headers['x-signature']);
         event = JSON.parse(rawBody.toString('utf8'));
     } catch (error) {
         res.status(error.statusCode || 400).json({ error: 'Webhook could not be verified.' });
@@ -37,7 +38,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        await handleFreemiusWebhookEvent(event);
+        await handleFreemiusWebhookEvent(event, source);
         res.status(200).json({ received: true });
     } catch (error) {
         // A non-2xx reply tells Freemius the event was not handled.
