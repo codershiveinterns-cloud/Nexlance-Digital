@@ -51,11 +51,34 @@ const FIREBASE_PRIVATE_KEY_SOURCE = FIREBASE_PRIVATE_KEY_RAW
         ? Buffer.from(String(FIREBASE_PRIVATE_KEY_BASE64), 'base64').toString('utf8')
         : '');
 
-const FIREBASE_PRIVATE_KEY = String(FIREBASE_PRIVATE_KEY_SOURCE || '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\\\\n/g, '\\n')
-    .replace(/\\n/g, '\n')
-    .trim();
+// Accepts the key however it was copied: the key text, the "private_key": "..." line,
+// the whole downloaded JSON file, with or without quotes or the BEGIN/END lines.
+function normalizePrivateKey(rawValue) {
+    let value = String(rawValue || '').trim();
+    if (value.startsWith('{')) {
+        try {
+            value = String(JSON.parse(value).private_key || value);
+        } catch (error) {
+            // Not valid JSON: fall through and look for the key text itself.
+        }
+    }
+
+    value = value
+        .replace(/\r/g, '')
+        .replace(/\\+n/g, '\n');
+
+    const block = value.match(/-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----/);
+    const body = (block ? block[1] : value
+        .replace(/^\s*["']?private_key["']?\s*:\s*/, '')
+        .replace(/-----(BEGIN|END) PRIVATE KEY-----/g, ''))
+        .replace(/["',\s]/g, '');
+
+    // A PKCS#8 key is one long base64 string that starts with "MII".
+    if (!/^MII[A-Za-z0-9+/]{800,}={0,2}$/.test(body)) return '';
+    return `-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`;
+}
+
+const FIREBASE_PRIVATE_KEY = normalizePrivateKey(FIREBASE_PRIVATE_KEY_SOURCE);
 
 if (!FIREBASE_PRIVATE_KEY.includes('-----BEGIN PRIVATE KEY-----')) {
     throw new Error(
