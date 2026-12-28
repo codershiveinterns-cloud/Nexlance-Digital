@@ -9,6 +9,7 @@ const {
     isSingleTemplateProduct
 } = require('../../billing-catalog.js');
 const { getCodaSkuForProduct } = require('./coda-skus');
+const { createFreemiusCheckout, isFreemiusConfigured, isFreemiusProduct, syncLicense } = require('./freemius');
 const {
     findUserDocumentByEmail,
     getWebhookEvent,
@@ -171,12 +172,10 @@ function hasCodaGatewayAccess(productCode) {
     ) && Boolean(getCodaSkuForProduct(productCode));
 }
 
+// Freemius is the only gateway offered to buyers.
 function getProductGatewayAvailability(productCode) {
     return {
-        stripe: hasStripeGatewayAccess(),
-        polar: hasPolarGatewayAccess(productCode),
-        creem: hasCreemGatewayAccess(productCode),
-        coda: hasCodaGatewayAccess(productCode)
+        freemius: isFreemiusConfigured() && isFreemiusProduct(productCode)
     };
 }
 
@@ -257,7 +256,6 @@ function extractPolarErrorMessage(data, fallbackMessage) {
 
 function getPaymentConfig() {
     return {
-        publishableKey: STRIPE_PUBLISHABLE_KEY,
         currency: DEFAULT_CURRENCY,
         products: Object.fromEntries(
             getProducts().map(product => [
@@ -275,10 +273,7 @@ function getPaymentConfig() {
             ])
         ),
         gateways: {
-            stripe: hasStripeGatewayAccess(),
-            polar: Boolean(POLAR_ACCESS_TOKEN),
-            creem: hasRealSecret(process.env.CREEM_API_KEY),
-            coda: hasRealSecret(process.env.CODA_API_KEY || process.env.CODA_PRODUCTION_API_KEY || process.env.CODA_SANDBOX_API_KEY)
+            freemius: isFreemiusConfigured()
         },
         fulfillment: {
             coda: {
@@ -690,6 +685,35 @@ async function createCreemCheckoutSession(context) {
 async function createCodaCheckoutSession(context) {
     const { createCodaCheckoutInit } = require('./coda');
     return createCodaCheckoutInit(context);
+}
+
+async function startFreemiusCheckout({ productCode, userEmail }) {
+    const product = getProductByCode(productCode);
+    if (!product || !isFreemiusProduct(product.productCode)) {
+        throw new Error('This item is not available for purchase right now.');
+    }
+    const checkout = await createFreemiusCheckout({ product, userEmail: normalizeEmail(userEmail) });
+    return {
+        ok: true,
+        provider: 'freemius',
+        productCode: product.productCode,
+        redirectUrl: checkout.redirectUrl,
+        isUpgrade: checkout.isUpgrade
+    };
+}
+
+async function completeFreemiusCheckout({ licenseId, userEmail }) {
+    const outcome = await syncLicense(licenseId, { expectedEmail: normalizeEmail(userEmail) });
+    if (!outcome.active) {
+        throw new Error('Your payment has not been confirmed yet. Please wait a minute and refresh this page.');
+    }
+    return {
+        provider: 'freemius',
+        productCode: outcome.purchase.productCode,
+        templateId: '',
+        userEmail: outcome.purchase.userEmail,
+        result: outcome.result
+    };
 }
 
 async function createHostedCheckout(options) {
@@ -1450,6 +1474,8 @@ function buildPlanRecordFromPaymentIntent(paymentIntent) {
 }
 
 module.exports = {
+    startFreemiusCheckout,
+    completeFreemiusCheckout,
     DEFAULT_CURRENCY,
     PRODUCT_CATALOG,
     applyPurchaseToUser,

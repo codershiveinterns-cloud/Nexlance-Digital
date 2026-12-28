@@ -353,66 +353,6 @@
         </div>
     </section>
 
-    <section class="template-access-section" id="template-access">
-        <div class="container">
-            <div class="template-access-shell">
-                <div class="template-access-intro">
-                    <span class="section-label">Template Access</span>
-                    <h2>Pay with Stripe or Polar, or unlock instantly with a license key.</h2>
-                    <p>This flow keeps template access protected until a payment succeeds or a valid license key is redeemed. Payment verification can generate a protected download, while a valid license key unlocks the template inside Projects.</p>
-                    <ul class="template-access-points">
-                        <li><span class="template-access-dot"></span><span>Stripe checkout redirect for card payments.</span></li>
-                        <li><span class="template-access-dot"></span><span>Polar checkout redirect as the second gateway option.</span></li>                        <li><span class="template-access-dot"></span><span>Protected ZIP download created after successful payment verification.</span></li>
-                    </ul>
-                </div>
-                <div class="template-access-card">
-                    <div class="template-access-header">
-                        <div>
-                            <span class="section-label">Secure Form</span>
-                            <h3 style="margin:.35rem 0 0;">Template payment or license access</h3>
-                        </div>
-                        <div class="template-access-template">
-                            <strong id="templateAccessTemplateName">Startup Landing</strong>
-                            <span>Current template target</span>
-                        </div>
-                    </div>
-                    <form id="templateAccessForm" data-managed-form="template-access">
-                        <input type="hidden" id="templateAccessTemplateId" value="startup-landing-template">
-                        <div class="template-access-fields">
-                            <label>
-                                Name
-                                <input id="templateAccessName" type="text" name="name" placeholder="Your full name" required>
-                            </label>
-                            <label>
-                                Email
-                                <input id="templateAccessEmail" type="email" name="email" placeholder="you@example.com" required>
-                            </label>
-                            <div class="template-access-choice-group">
-                                <span style="font-weight:600; color:#0f172a;">Payment method</span>
-                                <label class="template-access-choice">
-                                    <input type="radio" name="templatePaymentMethod" value="stripe">
-                                    <span>Stripe checkout</span>
-                                </label>
-                                <label class="template-access-choice">
-                                    <input type="radio" name="templatePaymentMethod" value="polar">
-                                    <span>Polar checkout</span>
-                                </label>
-                            </div>
-                            <div class="template-access-separator"><span>OR</span></div>
-                            <label>
-                                License Key
-                                <input id="templateAccessLicenseKey" type="text" name="licenseKey" placeholder="XXXXXX-XXXX-XXXX">
-                            </label>
-                        </div>
-                        <div id="templateAccessStatus" class="template-access-status" aria-live="polite"></div>
-                        <button id="templateAccessSubmit" class="btn-primary btn-large template-access-submit" type="submit">Continue</button>
-                        <p class="template-access-help">Leave the license key empty to pay with the selected gateway. If a license key is entered, the server validates it first and unlocks the template in Projects when it is valid.</p>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <section class="home-about-section">
         <div class="container">
             <div class="home-about-shell">
@@ -454,7 +394,6 @@
     <script src="supabase-config.js"></script>
     <script src="template-registry.js"></script>
     <script src="payment.js"></script>
-    <script src="template-access.js"></script>
     <script src="main.js"></script>
     <script>
         const overlay = document.getElementById('videoModalOverlay');

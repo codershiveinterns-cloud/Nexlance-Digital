@@ -77,6 +77,7 @@ function sendApiError(res, error, fallbackMessage, fallbackStatusCode = 400) {
 }
 
 module.exports = {
+    ensureJsonResponseHelpers,
     getRequestOrigin,
     handleOptions,
     normalizeBody,

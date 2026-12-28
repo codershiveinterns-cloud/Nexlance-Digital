@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         productCode,
                         redirectTarget,
                         title: `Complete your ${config.name} purchase`,
-                        message: `Choose Stripe, Polar, Creem, or Coda to activate the ${config.name} plan on your account.`,
+                        message: `You will continue to secure checkout with Freemius to activate the ${config.name} plan on your account.`,
                         summaryTitle: `${config.name} Plan`,
                         summaryText: getPlanSummaryText(planCode),
                         buttonText: `Pay for ${config.name}`,
@@ -202,6 +202,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const detail = event && event.detail ? event.detail : {};
         const productCode = String(detail.productCode || '').trim().toLowerCase();
         if (productCode === 'single_template') return;
+        if (window.location.pathname.split('/').pop().startsWith('pricing')) {
+            setTimeout(() => { window.location.href = 'dashboard.html'; }, 1800);
+        }
         if (productCode.startsWith('pro_')) {
             notify('Pro access is now active on your account.', 'success');
             return;

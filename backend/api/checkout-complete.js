@@ -1,4 +1,5 @@
-const { completeHostedCheckout } = require('../services/payments');
+const { completeFreemiusCheckout } = require('../services/payments');
+const { getBearerToken, verifyFirebaseIdToken } = require('../services/dashboard-auth');
 
 function normalizeBody(body) {
     if (!body) return {};
@@ -14,7 +15,7 @@ function normalizeBody(body) {
 
 module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
 
     if (req.method === 'OPTIONS') {
@@ -29,9 +30,13 @@ module.exports = async function handler(req, res) {
 
     try {
         const body = normalizeBody(req.body);
-        const payload = await completeHostedCheckout(body);
+        const authUser = await verifyFirebaseIdToken(getBearerToken(req));
+        const payload = await completeFreemiusCheckout({
+            licenseId: body.licenseId,
+            userEmail: authUser.email
+        });
         res.status(200).json(payload);
     } catch (error) {
-        res.status(400).json({ error: error.message || 'Checkout could not be verified.' });
+        res.status(error.statusCode || 400).json({ error: error.message || 'Checkout could not be verified.' });
     }
 };

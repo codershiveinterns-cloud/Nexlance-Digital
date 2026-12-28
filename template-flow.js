@@ -122,13 +122,14 @@
         if (!template) return;
 
         if (!isLoggedIn()) {
-            const redirectTarget = `index.html?template=${encodeURIComponent(template.id)}#template-access`;
+            const redirectTarget = 'templates.html';
             window.location.href = `login.html?mode=register&redirect=${encodeURIComponent(redirectTarget)}`;
             return;
         }
 
         if (!ensureTemplateEntitlement(template)) {
-            window.location.href = `index.html?template=${encodeURIComponent(template.id)}#template-access`;
+            // Templates come with the Pro and Business plans.
+            window.location.href = 'pricing.html';
             return;
         }
 

@@ -1,5 +1,5 @@
 const AccessControl = require('../../rbac.js');
-const { getCollectionDocument, patchCollectionDocument } = require('./firebase-service');
+const { findUserDocumentByEmail, getCollectionDocument, patchCollectionDocument } = require('./firebase-service');
 const {
     PROJECT_CAPABILITIES,
     canAccessProjectRecord,
@@ -322,7 +322,7 @@ function buildTemplateWorkspaceUnlockPatch(context, payload = {}) {
         template_download_paid: true,
         template_download_paid_at: now,
         template_download_payment_intent_id: String(cleanPayload.providerPaymentId || currentProject.template_download_payment_intent_id || '').trim(),
-        template_download_amount_gbp: Number(cleanPayload.amount || currentProject.template_download_amount_gbp || 199),
+        template_download_amount_gbp: Number(currentProject.template_download_amount_gbp || 0),
         updated_at: now
     };
 }
@@ -364,8 +364,25 @@ async function completeTemplateWorkspace(session, payload = {}) {
     };
 }
 
+async function requireTemplatePlan(session) {
+    const sessionUser = (session && session.sessionUser) || {};
+    const ownerEmail = String(sessionUser.workspaceOwnerEmail || sessionUser.ownerEmail || sessionUser.email || '').trim();
+    const owner = ownerEmail ? await findUserDocumentByEmail(ownerEmail) : null;
+    const profile = (owner && owner.data) || {};
+    const endsAt = profile.planEndsAt ? new Date(profile.planEndsAt).getTime() : 0;
+    const hasPlan = profile.planPaid === true
+        && ['pro', 'business'].includes(String(profile.planCode || '').toLowerCase())
+        && (!endsAt || endsAt > Date.now());
+    if (!hasPlan) {
+        throw createHttpError('Template downloads are included with the Pro and Business plans. Choose a plan on the pricing page to continue.', 402);
+    }
+}
+
 async function unlockTemplateWorkspaceDownload(session, payload = {}) {
     const context = await loadTemplateWorkspaceContext(session, payload.projectId);
+    if (context.project.template_download_paid !== true) {
+        await requireTemplatePlan(session);
+    }
     const patch = buildTemplateWorkspaceUnlockPatch(context, payload);
     const project = await applyTemplateWorkspacePatch(context, patch);
     return {

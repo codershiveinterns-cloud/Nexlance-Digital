@@ -1,5 +1,4 @@
 (() => {
-    const TEMPLATE_DOWNLOAD_AMOUNT_CENTS = 19900;
     const DEFAULT_BILLING_CURRENCY = (() => {
         const sharedCurrency = window.NEXLANCE_BILLING_CATALOG
             && typeof window.NEXLANCE_BILLING_CATALOG.DEFAULT_CURRENCY === 'string'
@@ -913,89 +912,13 @@
         }
         const backendProjectId = requireBackendProjectId(project, 'unlocking final download');
 
-        if (!window.NexlancePayments || typeof window.NexlancePayments.startTemplatePayment !== 'function') {
-            throw new Error('Secure template checkout is not available right now.');
-        }
-
-        const redirectPath = `${window.location.pathname.replace(/^\/+/, '')}${window.location.search}${window.location.hash || ''}`;
-        persistPendingWorkspaceCheckout(project.id, {
-            projectId: project.id,
-            templateId: project.template_id || '',
-            templateName: templateName || '',
-            createdAt: new Date().toISOString()
+        // The server unlocks the download when the workspace has an active Pro or Business plan.
+        const response = await authorizedWorkspaceRequest('/api/project-template-workspace-unlock', 'POST', {
+            projectId: backendProjectId,
+            hasUnsavedChanges: hasUnsavedChanges || isWorkspaceEditMode
         });
-
-        try {
-            await window.NexlancePayments.startTemplatePayment({
-                amount: TEMPLATE_DOWNLOAD_AMOUNT_CENTS,
-                currency: DEFAULT_BILLING_CURRENCY,
-                productCode: 'single_template',
-                templateId: project.template_id || '',
-                templateName,
-                successRedirect: redirectPath,
-                cancelRedirect: redirectPath,
-                title: 'Complete your template payment',
-                message: 'Pay GBP 199 to unlock the final template download for this project.',
-                summaryTitle: templateName || 'Template Download',
-                summaryText: 'Final editable website output',
-                buttonText: 'Pay GBP 199',
-                metadata: {
-                    project_id: backendProjectId,
-                    template_id: project.template_id || ''
-                },
-                onSuccess: async checkoutResult => {
-                    const paymentRecord = checkoutResult && checkoutResult.result && checkoutResult.result.paymentRecord
-                        ? checkoutResult.result.paymentRecord
-                        : {};
-                    const providerPaymentId = String(
-                        paymentRecord.providerPaymentId
-                        || paymentRecord.paymentIntentId
-                        || paymentRecord.providerSessionId
-                        || ''
-                    ).trim();
-                    const response = await authorizedWorkspaceRequest('/api/project-template-workspace-unlock', 'POST', {
-                        projectId: backendProjectId,
-                        providerPaymentId,
-                        amount: 199,
-                        currency: DEFAULT_BILLING_CURRENCY.toUpperCase(),
-                        hasUnsavedChanges: hasUnsavedChanges || isWorkspaceEditMode
-                    });
-                    workspaceCapabilities = normalizeWorkspaceCapabilities(response && response.capabilities ? response.capabilities : workspaceCapabilities);
-                    const refreshedProject = response && response.project
-                        ? syncProjectDetailRecord(response.project)
-                        : getCurrentProject();
-                    persistPendingWorkspaceCheckout(project.id, null);
-                    if (typeof recordPaymentRecord === 'function') {
-                        await recordPaymentRecord({
-                            paymentIntentId: providerPaymentId,
-                            amount: 199,
-                            currency: DEFAULT_BILLING_CURRENCY.toUpperCase(),
-                            paymentType: 'template_download',
-                            templateId: project.template_id || '',
-                            templateName: templateName || '',
-                            projectId: backendProjectId,
-                            status: 'succeeded'
-                        });
-                    }
-                    if (typeof trackPlatformActivity === 'function') {
-                        await trackPlatformActivity('template_download_unlocked', {
-                            targetType: 'project',
-                            targetId: backendProjectId,
-                            message: `Unlocked download for ${templateName || project.template_name || 'template project'}.`,
-                            metadata: {
-                                payment_intent_id: providerPaymentId,
-                                template_id: project.template_id || '',
-                                template_name: templateName || ''
-                            }
-                        });
-                    }
-                    updateWorkspaceChrome(refreshedProject);
-                }
-            });
-        } catch (error) {
-            persistPendingWorkspaceCheckout(project.id, null);
-            throw error;
-        }
+        workspaceCapabilities = normalizeWorkspaceCapabilities(response && response.capabilities ? response.capabilities : workspaceCapabilities);
+        updateWorkspaceChrome(response && response.project ? syncProjectDetailRecord(response.project) : getCurrentProject());
 
         return window.getProjectDetailProject();
     }
